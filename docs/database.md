@@ -228,10 +228,63 @@ RLS:
 
 Migration: `0006_tournament_registrations.sql`.
 
+## 4b. `matches` (Milestone 3)
+
+Holds generated fixtures for one category within a tournament. Populated
+by the pure fixture-generation engine (`features/fixtures/engine.ts`),
+never hand-written — see `docs/architecture.md` for why format support
+is currently limited to single elimination and round robin.
+
+```sql
+create type match_status as enum ('pending', 'scheduled', 'completed');
+```
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | generated client-side (`crypto.randomUUID()`) at fixture-generation time so bracket links can be wired in one insert — see below |
+| `tournament_id` | uuid FK → `tournaments` | `CASCADE` |
+| `category` | text | matches `tournament_registrations.category` |
+| `format` | `tournament_format` | copied from the tournament at generation time — if the organizer changes tournament format later, existing matches keep the format they were generated under |
+| `round_number` | integer | 1-based; bracket round for single elimination, matchday for round robin |
+| `round_name` | text | e.g. "Quarterfinal", "Round 3" — computed by the engine, stored so display doesn't need to recompute |
+| `sequence_in_round` | integer | display/bracket ordering within the round |
+| `registration_id_1` / `registration_id_2` | uuid FK → `tournament_registrations`, nullable | `NULL` = not yet determined (waiting on a feeder match) |
+| `winner_registration_id` | uuid FK → `tournament_registrations`, nullable | set immediately for byes; set by the (future) scoring milestone otherwise |
+| `is_bye` | boolean | true if this "match" is an automatic advance (only one real player) |
+| `next_match_id` | uuid, self-FK, nullable | single elimination only: the match this winner feeds into |
+| `next_match_slot` | smallint, nullable | `1` or `2` — which slot of `next_match_id` the winner fills |
+| `status` | `match_status` | `pending` (waiting on a feeder), `scheduled` (both players known), `completed` (bye only, for now — real completion is the scoring milestone) |
+| `created_at` / `updated_at` | timestamptz | |
+
+Constraints: `CHECK (next_match_slot IS NULL OR next_match_slot IN (1, 2))`,
+`CHECK (registration_id_1 <> registration_id_2 OR registration_id_1 IS NULL)`.
+
+Indexes: `(tournament_id, category)`, `(next_match_id)` (partial, `WHERE
+next_match_id IS NOT NULL`).
+
+RLS: same shape as `tournament_registrations` — organizer/admin write,
+tournament staff + admin read. No public/spectator read policy yet
+(that's the spectator-mode milestone, which will add a narrower
+public-safe policy rather than widen this one). Unlike every other
+table so far, `matches` has a real `DELETE` policy rather than
+soft-delete: matches are regenerable derived data (the engine is the
+source of truth for *how* they're computed; the registrations and
+results feeding it are what's authoritative), so hard-deleting a
+superseded generation on regenerate is correct, not a gap.
+
+Regeneration (re-running fixture generation for a category) deletes and
+replaces all of that category's matches in a transaction, guarded by a
+check in the server action: if any match already has a
+`winner_registration_id` set on a **non-bye** match, generation is
+refused — that means real results exist (the scoring milestone will be
+the only thing that sets a winner on a non-bye match) and regenerating
+would silently discard them.
+
+Migration: `0007_matches.sql`.
+
 ## 5. Deferred to later milestones (documented here so schema decisions are traceable)
 
-- `matches`, `courts`, `fixtures`, `sets` — fixture engine + scoring
-  milestones.
+- `courts`, `sets` — court scheduler + realtime scoring milestones.
 - `rally_events` — rally event capture milestone.
 - `ratings`, `rating_history` — rating engine milestone.
 - `notifications`, `sync_queue` — notifications + offline milestones.

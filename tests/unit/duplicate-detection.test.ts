@@ -4,7 +4,6 @@ import {
   findDuplicates,
   levenshteinDistance,
   normalizeEmail,
-  normalizeName,
   normalizePhone,
   type ExistingRegistrationForDuplicateCheck,
 } from "@/features/registrations/utils"

@@ -69,6 +69,7 @@ export default async function RegistrationsPage({ params }: RegistrationsPagePro
         <div className="flex gap-2">
           <CsvImportDialog
             tournamentId={tournament.id}
+            tournamentSlug={tournament.slug}
             existingRegistrations={registrations.map((r) => ({
               id: r.id,
               fullName: r.full_name,
@@ -77,11 +78,11 @@ export default async function RegistrationsPage({ params }: RegistrationsPagePro
               category: r.category,
             }))}
           />
-          <RegistrationFormDialog tournamentId={tournament.id} />
+          <RegistrationFormDialog tournamentId={tournament.id} tournamentSlug={tournament.slug} />
         </div>
       </div>
 
-      <RegistrationsTable tournamentId={tournament.id} registrations={registrations} />
+      <RegistrationsTable tournamentSlug={tournament.slug} registrations={registrations} />
     </div>
   )
 }

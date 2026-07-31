@@ -34,17 +34,17 @@ import type { Database } from "@/types/database.types"
 type RegistrationStatus = Database["public"]["Enums"]["registration_status"]
 
 export function RegistrationsTable({
-  tournamentId,
+  tournamentSlug,
   registrations,
 }: {
-  tournamentId: string
+  tournamentSlug: string
   registrations: RegistrationRow[]
 }) {
   const [isPending, startTransition] = useTransition()
 
   function handleStatusChange(registrationId: string, status: RegistrationStatus) {
     startTransition(async () => {
-      const result = await updateRegistrationStatus(registrationId, tournamentId, status)
+      const result = await updateRegistrationStatus(registrationId, tournamentSlug, status)
       if (result.error) {
         toast.error(result.error)
       }
@@ -53,7 +53,7 @@ export function RegistrationsTable({
 
   function handleRemove(registrationId: string) {
     startTransition(async () => {
-      const result = await removeRegistration(registrationId, tournamentId)
+      const result = await removeRegistration(registrationId, tournamentSlug)
       if (result.error) {
         toast.error(result.error)
       }

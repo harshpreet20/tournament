@@ -36,9 +36,11 @@ const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB — plenty for thousands of 
 
 export function CsvImportDialog({
   tournamentId,
+  tournamentSlug,
   existingRegistrations,
 }: {
   tournamentId: string
+  tournamentSlug: string
   existingRegistrations: ExistingRegistrationForDuplicateCheck[]
 }) {
   const [open, setOpen] = useState(false)
@@ -125,7 +127,7 @@ export function CsvImportDialog({
 
     setSubmitError(null)
     startTransition(async () => {
-      const result = await bulkCreateRegistrations(tournamentId, toImport, "csv_upload")
+      const result = await bulkCreateRegistrations(tournamentId, tournamentSlug, toImport, "csv_upload")
       if (result.error) {
         setSubmitError(result.error)
         return

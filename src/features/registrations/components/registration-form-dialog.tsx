@@ -40,7 +40,13 @@ const emptyValues: ManualRegistrationInput = {
   notes: "",
 }
 
-export function RegistrationFormDialog({ tournamentId }: { tournamentId: string }) {
+export function RegistrationFormDialog({
+  tournamentId,
+  tournamentSlug,
+}: {
+  tournamentId: string
+  tournamentSlug: string
+}) {
   const [open, setOpen] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -53,7 +59,7 @@ export function RegistrationFormDialog({ tournamentId }: { tournamentId: string 
   function onSubmit(values: ManualRegistrationInput) {
     setServerError(null)
     startTransition(async () => {
-      const result = await createRegistration(tournamentId, values)
+      const result = await createRegistration(tournamentId, tournamentSlug, values)
       if (result.error) {
         setServerError(result.error)
         return

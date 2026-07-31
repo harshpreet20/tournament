@@ -9,8 +9,9 @@ tests → review → docs → integrate) before the next begins.
 - [x] **M2 — Registration**: player registration, CSV upload,
       duplicate detection, `tournament_registrations` schema. (Excel
       upload deferred — see `docs/milestones/m2-registration.md`.)
-- [ ] **M3 — Fixture Engine**: round robin, knockout, Swiss, league, group
-      stage generation; `matches`/`fixtures` schema.
+- [x] **M3 — Fixture Engine**: single elimination + round robin
+      generation, `matches` schema. (Double elimination, Swiss, league,
+      group stage deferred — see `docs/milestones/m3-fixture-engine.md`.)
 - [ ] **M4 — Court Scheduler**: automatic court balancing, scheduling,
       rescheduling, walkovers/retirements.
 - [ ] **M5 — Realtime Scoring**: per-court state machine, touch-optimized

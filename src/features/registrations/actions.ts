@@ -44,6 +44,7 @@ function toInsertRow(
 
 export async function createRegistration(
   tournamentId: string,
+  tournamentSlug: string,
   input: ManualRegistrationInput
 ): Promise<RegistrationActionState> {
   const parsed = registrationRowSchema.safeParse(input)
@@ -63,7 +64,7 @@ export async function createRegistration(
     return { error: "Could not register the player. Please try again." }
   }
 
-  revalidatePath(`/dashboard/tournaments/${tournamentId}/registrations`)
+  revalidatePath(`/dashboard/tournaments/${tournamentSlug}/registrations`)
   return { error: null }
 }
 
@@ -83,6 +84,7 @@ export interface BulkImportResult {
  */
 export async function bulkCreateRegistrations(
   tournamentId: string,
+  tournamentSlug: string,
   rows: ManualRegistrationInput[],
   source: Extract<RegistrationSource, "csv_upload" | "excel_upload">
 ): Promise<BulkImportResult> {
@@ -123,13 +125,13 @@ export async function bulkCreateRegistrations(
     }
   }
 
-  revalidatePath(`/dashboard/tournaments/${tournamentId}/registrations`)
+  revalidatePath(`/dashboard/tournaments/${tournamentSlug}/registrations`)
   return { inserted: count ?? validatedRows.length, skipped: rows.length - validatedRows.length, error: null }
 }
 
 export async function updateRegistrationStatus(
   registrationId: string,
-  tournamentId: string,
+  tournamentSlug: string,
   status: RegistrationStatus
 ): Promise<RegistrationActionState> {
   if (!REGISTRATION_STATUSES.includes(status)) {
@@ -146,13 +148,13 @@ export async function updateRegistrationStatus(
     return { error: "Could not update the registration status." }
   }
 
-  revalidatePath(`/dashboard/tournaments/${tournamentId}/registrations`)
+  revalidatePath(`/dashboard/tournaments/${tournamentSlug}/registrations`)
   return { error: null }
 }
 
 export async function removeRegistration(
   registrationId: string,
-  tournamentId: string
+  tournamentSlug: string
 ): Promise<RegistrationActionState> {
   const supabase = await createClient()
   const { error } = await supabase
@@ -164,6 +166,6 @@ export async function removeRegistration(
     return { error: "Could not remove the registration." }
   }
 
-  revalidatePath(`/dashboard/tournaments/${tournamentId}/registrations`)
+  revalidatePath(`/dashboard/tournaments/${tournamentSlug}/registrations`)
   return { error: null }
 }

@@ -44,6 +44,8 @@ export type RegistrationStatus =
 
 export type RegistrationSource = "manual" | "csv_upload" | "excel_upload"
 
+export type MatchStatus = "pending" | "scheduled" | "completed"
+
 export type Json =
   | string
   | number
@@ -273,6 +275,94 @@ export interface Database {
           }
         ]
       }
+      matches: {
+        Row: {
+          id: string
+          tournament_id: string
+          category: string
+          format: TournamentFormat
+          round_number: number
+          round_name: string
+          sequence_in_round: number
+          registration_id_1: string | null
+          registration_id_2: string | null
+          winner_registration_id: string | null
+          is_bye: boolean
+          next_match_id: string | null
+          next_match_slot: number | null
+          status: MatchStatus
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          tournament_id: string
+          category: string
+          format: TournamentFormat
+          round_number: number
+          round_name: string
+          sequence_in_round: number
+          registration_id_1?: string | null
+          registration_id_2?: string | null
+          winner_registration_id?: string | null
+          is_bye?: boolean
+          next_match_id?: string | null
+          next_match_slot?: number | null
+          status?: MatchStatus
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          tournament_id?: string
+          category?: string
+          format?: TournamentFormat
+          round_number?: number
+          round_name?: string
+          sequence_in_round?: number
+          registration_id_1?: string | null
+          registration_id_2?: string | null
+          winner_registration_id?: string | null
+          is_bye?: boolean
+          next_match_id?: string | null
+          next_match_slot?: number | null
+          status?: MatchStatus
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_tournament_id_fkey"
+            columns: ["tournament_id"]
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_registration_id_1_fkey"
+            columns: ["registration_id_1"]
+            referencedRelation: "tournament_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_registration_id_2_fkey"
+            columns: ["registration_id_2"]
+            referencedRelation: "tournament_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_winner_registration_id_fkey"
+            columns: ["winner_registration_id"]
+            referencedRelation: "tournament_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_next_match_id_fkey"
+            columns: ["next_match_id"]
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -292,6 +382,7 @@ export interface Database {
       tournament_visibility: TournamentVisibility
       registration_status: RegistrationStatus
       registration_source: RegistrationSource
+      match_status: MatchStatus
     }
   }
 }
