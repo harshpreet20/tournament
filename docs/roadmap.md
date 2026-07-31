@@ -1,0 +1,34 @@
+# ShuttleOS AI — Roadmap
+
+Milestones are delivered in order; each follows the full feature execution
+workflow in the root project instructions (design → schema → API → UI →
+tests → review → docs → integrate) before the next begins.
+
+- [x] **M1 — Foundation**: project scaffolding, auth, roles/RLS model,
+      tournament creation vertical slice.
+- [ ] **M2 — Registration**: player registration, Excel/CSV upload,
+      duplicate detection, `tournament_registrations` schema.
+- [ ] **M3 — Fixture Engine**: round robin, knockout, Swiss, league, group
+      stage generation; `matches`/`fixtures` schema.
+- [ ] **M4 — Court Scheduler**: automatic court balancing, scheduling,
+      rescheduling, walkovers/retirements.
+- [ ] **M5 — Realtime Scoring**: per-court state machine, touch-optimized
+      scoring UI, offline queue.
+- [ ] **M6 — Rally Event Capture**: shot/error taxonomy capture feeding
+      analytics.
+- [ ] **M7 — Broadcast Mode**: dedicated realtime display surface.
+- [ ] **M8 — Spectator Mode**: public low-bandwidth app (brackets,
+      standings, live scores).
+- [ ] **M9 — Rating Engine**: original rating algorithm, confidence,
+      stability.
+- [ ] **M10 — AI Features**: fixture optimization, OCR registration
+      extraction, AI reports/summaries, NL commands.
+- [ ] **M11 — Statistics & Analytics**: player stats, tournament reports.
+- [ ] **M12 — Organizer/Referee/Court Dashboards polish**, notifications,
+      community management, admin console.
+- [ ] **M13 — Offline Sync hardening**, PWA installability, performance
+      pass, accessibility audit, production deployment hardening.
+
+Each checked-off milestone links to its own `docs/milestones/mXX-*.md`
+summary (completed work, files touched, decisions, tests, risks) once
+delivered.

@@ -1,0 +1,211 @@
+/**
+ * Hand-authored to mirror supabase/migrations/*.sql exactly.
+ *
+ * Once this project is linked to a live Supabase instance, regenerate
+ * with the Supabase CLI and replace this file wholesale:
+ *
+ *   supabase gen types typescript --linked > src/types/database.types.ts
+ *
+ * Until then, any migration change MUST be reflected here in the same
+ * commit — this file is what gives the rest of the app compile-time
+ * safety against the schema.
+ */
+
+export type AppRole =
+  | "platform_admin"
+  | "organizer"
+  | "referee"
+  | "court_manager"
+
+export type TournamentFormat =
+  | "single_elimination"
+  | "double_elimination"
+  | "round_robin"
+  | "swiss"
+  | "league"
+  | "group_stage"
+
+export type TournamentStatus =
+  | "draft"
+  | "registration_open"
+  | "scheduled"
+  | "live"
+  | "paused"
+  | "completed"
+  | "cancelled"
+
+export type TournamentVisibility = "public" | "private" | "unlisted"
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string
+          full_name: string
+          avatar_url: string | null
+          phone: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          full_name: string
+          avatar_url?: string | null
+          phone?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          full_name?: string
+          avatar_url?: string | null
+          phone?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          user_id: string
+          tournament_id: string | null
+          role: AppRole
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          tournament_id?: string | null
+          role: AppRole
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          tournament_id?: string | null
+          role?: AppRole
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_tournament_id_fkey"
+            columns: ["tournament_id"]
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      tournaments: {
+        Row: {
+          id: string
+          organizer_id: string
+          name: string
+          slug: string
+          format: TournamentFormat
+          status: TournamentStatus
+          visibility: TournamentVisibility
+          venue: string | null
+          description: string | null
+          start_date: string
+          end_date: string
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          organizer_id: string
+          name: string
+          slug: string
+          format: TournamentFormat
+          status?: TournamentStatus
+          visibility?: TournamentVisibility
+          venue?: string | null
+          description?: string | null
+          start_date: string
+          end_date: string
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          organizer_id?: string
+          name?: string
+          slug?: string
+          format?: TournamentFormat
+          status?: TournamentStatus
+          visibility?: TournamentVisibility
+          venue?: string | null
+          description?: string | null
+          start_date?: string
+          end_date?: string
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          id: number
+          table_name: string
+          row_id: string
+          action: string
+          actor_id: string | null
+          old_data: Json | null
+          new_data: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          table_name: string
+          row_id: string
+          action: string
+          actor_id?: string | null
+          old_data?: Json | null
+          new_data?: Json | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          table_name?: string
+          row_id?: string
+          action?: string
+          actor_id?: string | null
+          old_data?: Json | null
+          new_data?: Json | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: Record<string, never>
+    Functions: {
+      is_platform_admin: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
+      has_tournament_role: {
+        Args: { p_tournament_id: string; p_roles: AppRole[] }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: AppRole
+      tournament_format: TournamentFormat
+      tournament_status: TournamentStatus
+      tournament_visibility: TournamentVisibility
+    }
+  }
+}
