@@ -1,10 +1,12 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { CalendarDays, MapPin } from "lucide-react"
+import { CalendarDays, MapPin, Users } from "lucide-react"
 
 import { getTournamentBySlug } from "@/features/tournaments/queries"
 import { TOURNAMENT_FORMAT_LABELS } from "@/features/tournaments/schema"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 interface TournamentPageProps {
   params: Promise<{ slug: string }>
@@ -35,7 +37,15 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
             {TOURNAMENT_FORMAT_LABELS[tournament.format]}
           </p>
         </div>
-        <Badge className="capitalize">{tournament.status.replace("_", " ")}</Badge>
+        <div className="flex items-center gap-3">
+          <Badge className="capitalize">{tournament.status.replace("_", " ")}</Badge>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/dashboard/tournaments/${tournament.slug}/registrations`}>
+              <Users className="size-4" />
+              Registrations
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
@@ -56,7 +66,7 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
       ) : null}
 
       <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        Registration, fixtures, and court scheduling arrive in a later milestone.
+        Fixtures and court scheduling arrive in a later milestone.
       </div>
     </div>
   )

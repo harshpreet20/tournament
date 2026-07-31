@@ -36,6 +36,14 @@ export type TournamentStatus =
 
 export type TournamentVisibility = "public" | "private" | "unlisted"
 
+export type RegistrationStatus =
+  | "pending"
+  | "confirmed"
+  | "waitlisted"
+  | "withdrawn"
+
+export type RegistrationSource = "manual" | "csv_upload" | "excel_upload"
+
 export type Json =
   | string
   | number
@@ -189,6 +197,82 @@ export interface Database {
         }
         Relationships: []
       }
+      tournament_registrations: {
+        Row: {
+          id: string
+          tournament_id: string
+          full_name: string
+          email: string | null
+          phone: string | null
+          category: string
+          partner_registration_id: string | null
+          seed: number | null
+          status: RegistrationStatus
+          source: RegistrationSource
+          import_batch_id: string | null
+          linked_profile_id: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          tournament_id: string
+          full_name: string
+          email?: string | null
+          phone?: string | null
+          category: string
+          partner_registration_id?: string | null
+          seed?: number | null
+          status?: RegistrationStatus
+          source?: RegistrationSource
+          import_batch_id?: string | null
+          linked_profile_id?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          tournament_id?: string
+          full_name?: string
+          email?: string | null
+          phone?: string | null
+          category?: string
+          partner_registration_id?: string | null
+          seed?: number | null
+          status?: RegistrationStatus
+          source?: RegistrationSource
+          import_batch_id?: string | null
+          linked_profile_id?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_registrations_tournament_id_fkey"
+            columns: ["tournament_id"]
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_registrations_partner_registration_id_fkey"
+            columns: ["partner_registration_id"]
+            referencedRelation: "tournament_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_registrations_linked_profile_id_fkey"
+            columns: ["linked_profile_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -206,6 +290,8 @@ export interface Database {
       tournament_format: TournamentFormat
       tournament_status: TournamentStatus
       tournament_visibility: TournamentVisibility
+      registration_status: RegistrationStatus
+      registration_source: RegistrationSource
     }
   }
 }

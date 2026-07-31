@@ -175,10 +175,61 @@ exists` guards are not available for enums in Postgres, so migrations are
 ordered and never re-run out of order — standard Supabase CLI migration
 discipline).
 
+## 4a. `tournament_registrations` (Milestone 2)
+
+The player registry for a tournament. As noted in
+`docs/architecture.md` §6, a registered player is **not** required to
+have a platform account — most community-tournament players never sign
+up. `linked_profile_id` is an optional bridge to a real account, used
+later (rating engine, player dashboard) once/if that player claims their
+history.
+
+```sql
+create type registration_status as enum
+  ('pending', 'confirmed', 'waitlisted', 'withdrawn');
+create type registration_source as enum
+  ('manual', 'csv_upload', 'excel_upload');
+```
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `tournament_id` | uuid FK → `tournaments` | `CASCADE` — registrations are meaningless without the tournament |
+| `full_name` | text | required, 1–120 chars |
+| `email` | citext | nullable — many community players have no email |
+| `phone` | text | nullable |
+| `category` | text | required, free text for M2 (e.g. "Men's Singles"); becomes a proper category/seeding table when the fixture engine ships |
+| `partner_registration_id` | uuid, self-FK, nullable | pairs two rows for a doubles entry; `CHECK (partner_registration_id <> id)` |
+| `seed` | integer, nullable | organizer-assigned, used by the fixture engine later |
+| `status` | `registration_status` | default `'pending'` |
+| `source` | `registration_source` | default `'manual'`, set by whichever entry path created the row |
+| `import_batch_id` | uuid, nullable | groups rows created by the same CSV/Excel upload for traceability/rollback |
+| `linked_profile_id` | uuid FK → `profiles`, nullable | set once the player claims/links this registration to their account |
+| `notes` | text | nullable, organizer-only |
+| `created_at` / `updated_at` | timestamptz | |
+| `deleted_at` | timestamptz | soft delete (withdrawal keeps history; deletion is for organizer mistakes) |
+
+Constraints: `UNIQUE (tournament_id, lower(email)) WHERE email IS NOT
+NULL AND deleted_at IS NULL` — the primary duplicate guard at the
+database level. Application-level duplicate *detection* (fuzzy name
+matching, phone matching) happens in `features/registrations/utils.ts`
+before insert, since it needs to surface soft warnings, not hard reject.
+
+Indexes: `(tournament_id)`, `(tournament_id, status)`,
+`(import_batch_id)` (partial, `WHERE import_batch_id IS NOT NULL`).
+
+RLS:
+- `SELECT`: organizer/referee/court_manager of the tournament, or
+  `platform_admin`, or the row's own `linked_profile_id = auth.uid()`.
+- `INSERT`/`UPDATE`: organizer of the tournament, or `platform_admin`.
+  (Referees and court managers can see the roster but not edit it —
+  registration is an organizer responsibility.)
+- `DELETE`: not exposed — withdrawal/removal is a soft `UPDATE`.
+
+Migration: `0006_tournament_registrations.sql`.
+
 ## 5. Deferred to later milestones (documented here so schema decisions are traceable)
 
-- `tournament_registrations` (players, partners, seed, category) —
-  registration milestone.
 - `matches`, `courts`, `fixtures`, `sets` — fixture engine + scoring
   milestones.
 - `rally_events` — rally event capture milestone.

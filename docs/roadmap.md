@@ -6,8 +6,9 @@ tests → review → docs → integrate) before the next begins.
 
 - [x] **M1 — Foundation**: project scaffolding, auth, roles/RLS model,
       tournament creation vertical slice.
-- [ ] **M2 — Registration**: player registration, Excel/CSV upload,
-      duplicate detection, `tournament_registrations` schema.
+- [x] **M2 — Registration**: player registration, CSV upload,
+      duplicate detection, `tournament_registrations` schema. (Excel
+      upload deferred — see `docs/milestones/m2-registration.md`.)
 - [ ] **M3 — Fixture Engine**: round robin, knockout, Swiss, league, group
       stage generation; `matches`/`fixtures` schema.
 - [ ] **M4 — Court Scheduler**: automatic court balancing, scheduling,
