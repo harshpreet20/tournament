@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { CalendarDays, MapPin, Trophy, Users } from "lucide-react"
+import { CalendarDays, LayoutGrid, MapPin, Trophy, Users } from "lucide-react"
 
 import { getTournamentBySlug } from "@/features/tournaments/queries"
 import { TOURNAMENT_FORMAT_LABELS } from "@/features/tournaments/schema"
@@ -51,6 +51,12 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
               Fixtures
             </Link>
           </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/dashboard/tournaments/${tournament.slug}/courts`}>
+              <LayoutGrid className="size-4" />
+              Courts
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -72,7 +78,7 @@ export default async function TournamentPage({ params }: TournamentPageProps) {
       ) : null}
 
       <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        Court scheduling and realtime scoring arrive in a later milestone.
+        Realtime scoring arrives in a later milestone.
       </div>
     </div>
   )

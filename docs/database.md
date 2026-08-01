@@ -253,7 +253,9 @@ create type match_status as enum ('pending', 'scheduled', 'completed');
 | `is_bye` | boolean | true if this "match" is an automatic advance (only one real player) |
 | `next_match_id` | uuid, self-FK, nullable | single elimination only: the match this winner feeds into |
 | `next_match_slot` | smallint, nullable | `1` or `2` — which slot of `next_match_id` the winner fills |
-| `status` | `match_status` | `pending` (waiting on a feeder), `scheduled` (both players known), `completed` (bye only, for now — real completion is the scoring milestone) |
+| `status` | `match_status` | `pending` (waiting on a feeder), `scheduled` (both players known), `completed` (bye, walkover, or — once the scoring milestone ships — a played result) |
+| `court_id` | uuid FK → `courts`, nullable | Milestone 4: which court this match is currently assigned to, if any |
+| `assigned_at` | timestamptz, nullable | Milestone 4: when it was assigned to that court |
 | `created_at` / `updated_at` | timestamptz | |
 
 Constraints: `CHECK (next_match_slot IS NULL OR next_match_slot IN (1, 2))`,
@@ -282,9 +284,58 @@ would silently discard them.
 
 Migration: `0007_matches.sql`.
 
+## 4c. `courts` (Milestone 4)
+
+Physical courts available at a tournament, plus the assignment link on
+`matches` (`court_id`/`assigned_at`, added in this milestone's migration
+— see §4b) that connects a ready match to one.
+
+```sql
+create type court_status as enum ('available', 'paused', 'closed');
+```
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `tournament_id` | uuid FK → `tournaments` | `CASCADE` |
+| `name` | text | e.g. "Court 1"; unique per tournament |
+| `status` | `court_status` | `available` (can accept an assignment), `paused` (temporarily out of use — maintenance, shuttle change — keeps its current assignment if any), `closed` (out for the rest of the tournament) |
+| `created_at` / `updated_at` | timestamptz | |
+
+Constraints: `UNIQUE (tournament_id, name)`.
+
+RLS is split more finely than earlier tables, because this is the first
+table where the `court_manager` role's whole purpose — managing courts
+day-of — actually matters:
+- `SELECT`: tournament staff (organizer/referee/court_manager) + admin.
+- `INSERT`/`DELETE`: organizer or admin only — adding/removing a
+  physical court is tournament setup, not day-of operation.
+- `UPDATE`: organizer, `court_manager`, or admin — pausing/resuming a
+  court, and (via the `matches` update below) assigning matches to it,
+  is exactly the day-of job a court manager exists to do.
+
+The `matches` `UPDATE` policy from Milestone 3 (organizer/admin only) is
+widened in this migration to also allow `court_manager`, since court
+assignment and walkover decisions are written through `matches`
+(`court_id`, `winner_registration_id`, `status`), not through `courts`
+itself. `INSERT`/`DELETE` on `matches` (fixture generation/regeneration)
+stay organizer/admin only — a court manager assigns and can walkover
+matches, but doesn't generate the bracket.
+
+**Deliberately not split further**: whether a court manager should be
+allowed to declare a walkover winner, versus that being referee-only, is
+a real workflow question — but not one this milestone can answer
+correctly by guessing. The realtime scoring milestone (M5) is where the
+referee's actual on-court workflow gets designed, and that's the right
+place to revisit this split with real requirements instead of an
+invented rule now.
+
+Migration: `0008_courts.sql` (also alters `matches` to add
+`court_id`/`assigned_at` and widen its `UPDATE` policy).
+
 ## 5. Deferred to later milestones (documented here so schema decisions are traceable)
 
-- `courts`, `sets` — court scheduler + realtime scoring milestones.
+- `sets` — realtime scoring milestone.
 - `rally_events` — rally event capture milestone.
 - `ratings`, `rating_history` — rating engine milestone.
 - `notifications`, `sync_queue` — notifications + offline milestones.

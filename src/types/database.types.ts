@@ -46,6 +46,8 @@ export type RegistrationSource = "manual" | "csv_upload" | "excel_upload"
 
 export type MatchStatus = "pending" | "scheduled" | "completed"
 
+export type CourtStatus = "available" | "paused" | "closed"
+
 export type Json =
   | string
   | number
@@ -291,6 +293,8 @@ export interface Database {
           next_match_id: string | null
           next_match_slot: number | null
           status: MatchStatus
+          court_id: string | null
+          assigned_at: string | null
           created_at: string
           updated_at: string
         }
@@ -309,6 +313,8 @@ export interface Database {
           next_match_id?: string | null
           next_match_slot?: number | null
           status?: MatchStatus
+          court_id?: string | null
+          assigned_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -327,6 +333,8 @@ export interface Database {
           next_match_id?: string | null
           next_match_slot?: number | null
           status?: MatchStatus
+          court_id?: string | null
+          assigned_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -360,6 +368,46 @@ export interface Database {
             columns: ["next_match_id"]
             referencedRelation: "matches"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_court_id_fkey"
+            columns: ["court_id"]
+            referencedRelation: "courts"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      courts: {
+        Row: {
+          id: string
+          tournament_id: string
+          name: string
+          status: CourtStatus
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          tournament_id: string
+          name: string
+          status?: CourtStatus
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          tournament_id?: string
+          name?: string
+          status?: CourtStatus
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courts_tournament_id_fkey"
+            columns: ["tournament_id"]
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
           }
         ]
       }
@@ -383,6 +431,7 @@ export interface Database {
       registration_status: RegistrationStatus
       registration_source: RegistrationSource
       match_status: MatchStatus
+      court_status: CourtStatus
     }
   }
 }

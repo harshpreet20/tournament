@@ -12,8 +12,9 @@ tests → review → docs → integrate) before the next begins.
 - [x] **M3 — Fixture Engine**: single elimination + round robin
       generation, `matches` schema. (Double elimination, Swiss, league,
       group stage deferred — see `docs/milestones/m3-fixture-engine.md`.)
-- [ ] **M4 — Court Scheduler**: automatic court balancing, scheduling,
-      rescheduling, walkovers/retirements.
+- [x] **M4 — Court Scheduler**: court management, manual + automatic
+      match assignment, walkovers. (Retirements, player substitution,
+      rebalancing deferred — see `docs/milestones/m4-court-scheduler.md`.)
 - [ ] **M5 — Realtime Scoring**: per-court state machine, touch-optimized
       scoring UI, offline queue.
 - [ ] **M6 — Rally Event Capture**: shot/error taxonomy capture feeding
