@@ -44,7 +44,11 @@ export type RegistrationStatus =
 
 export type RegistrationSource = "manual" | "csv_upload" | "excel_upload"
 
-export type MatchStatus = "pending" | "scheduled" | "completed"
+export type MatchStatus = "pending" | "scheduled" | "warmup" | "live" | "paused" | "completed"
+
+export type MatchResolution = "bye" | "walkover" | "retirement" | "played"
+
+export type GameStatus = "in_progress" | "completed"
 
 export type CourtStatus = "available" | "paused" | "closed"
 
@@ -293,6 +297,7 @@ export interface Database {
           next_match_id: string | null
           next_match_slot: number | null
           status: MatchStatus
+          resolution: MatchResolution | null
           court_id: string | null
           assigned_at: string | null
           created_at: string
@@ -313,6 +318,7 @@ export interface Database {
           next_match_id?: string | null
           next_match_slot?: number | null
           status?: MatchStatus
+          resolution?: MatchResolution | null
           court_id?: string | null
           assigned_at?: string | null
           created_at?: string
@@ -333,6 +339,7 @@ export interface Database {
           next_match_id?: string | null
           next_match_slot?: number | null
           status?: MatchStatus
+          resolution?: MatchResolution | null
           court_id?: string | null
           assigned_at?: string | null
           created_at?: string
@@ -411,9 +418,111 @@ export interface Database {
           }
         ]
       }
+      match_games: {
+        Row: {
+          id: string
+          match_id: string
+          game_number: number
+          side1_score: number
+          side2_score: number
+          winner_side: number | null
+          status: GameStatus
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          game_number: number
+          side1_score?: number
+          side2_score?: number
+          winner_side?: number | null
+          status?: GameStatus
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          match_id?: string
+          game_number?: number
+          side1_score?: number
+          side2_score?: number
+          winner_side?: number | null
+          status?: GameStatus
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_games_match_id_fkey"
+            columns: ["match_id"]
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      match_points: {
+        Row: {
+          id: string
+          match_id: string
+          game_number: number
+          scoring_side: number
+          side1_score_after: number
+          side2_score_after: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          game_number: number
+          scoring_side: number
+          side1_score_after: number
+          side2_score_after: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          match_id?: string
+          game_number?: number
+          scoring_side?: number
+          side1_score_after?: number
+          side2_score_after?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_points_match_id_fkey"
+            columns: ["match_id"]
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: {
+      record_point: {
+        Args: { p_match_id: string; p_side: number }
+        Returns: {
+          game_number: number
+          side1_score: number
+          side2_score: number
+          game_completed: boolean
+          match_completed: boolean
+          winner_registration_id: string | null
+        }[]
+      }
+      undo_last_point: {
+        Args: { p_match_id: string }
+        Returns: {
+          game_number: number
+          side1_score: number
+          side2_score: number
+        }[]
+      }
       is_platform_admin: {
         Args: Record<string, never>
         Returns: boolean
@@ -431,6 +540,8 @@ export interface Database {
       registration_status: RegistrationStatus
       registration_source: RegistrationSource
       match_status: MatchStatus
+      match_resolution: MatchResolution
+      game_status: GameStatus
       court_status: CourtStatus
     }
   }

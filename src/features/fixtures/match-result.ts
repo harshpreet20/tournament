@@ -9,15 +9,30 @@ export interface ApplyMatchResultOutcome {
   error: string | null
 }
 
+type MatchResolution = Database["public"]["Enums"]["match_resolution"]
+type MatchStatus = Database["public"]["Enums"]["match_status"]
+
+/** Which match_status values a match may be decided from, per resolution. */
+const VALID_SOURCE_STATUSES: Record<Exclude<MatchResolution, "bye">, MatchStatus[]> = {
+  // Decided before play started (no-show / pre-match withdrawal).
+  walkover: ["scheduled"],
+  // Decided mid-play (a live player withdraws) — includes "paused" since
+  // a match can be paused (injury timeout, etc.) right before a retirement.
+  retirement: ["live", "paused"],
+  // Decided by actually completing the match's scoring (record_point()
+  // reported match_completed = true).
+  played: ["live"],
+}
+
 /**
  * Completes a match with a winner and propagates that winner into the
  * next round (single elimination bracket progression), recomputing the
  * next match's status. Also frees the court the match was on, if any.
  *
- * Shared by the court scheduler's walkover action today; the realtime
- * scoring milestone (M5) will call this same function once a played
- * match's score determines a winner, so bracket progression stays
- * correct and in one place regardless of *how* a match was decided.
+ * The single place in the codebase that performs bracket progression,
+ * regardless of *how* a match ended — walkover (M4), retirement, and a
+ * played result (both M5) all go through this function so that logic
+ * can't drift into two slightly-different implementations.
  *
  * Not a Server Action itself (it takes a live Supabase client, which
  * isn't a serializable argument) — callers are Server Actions that
@@ -29,10 +44,11 @@ export async function applyMatchResult(
     MatchRow,
     "id" | "registration_id_1" | "registration_id_2" | "status" | "next_match_id" | "next_match_slot"
   >,
-  winnerRegistrationId: string
+  winnerRegistrationId: string,
+  resolution: Exclude<MatchResolution, "bye"> = "walkover"
 ): Promise<ApplyMatchResultOutcome> {
-  if (match.status !== "scheduled") {
-    return { error: "This match isn't ready to be decided yet — both players must be known." }
+  if (!VALID_SOURCE_STATUSES[resolution].includes(match.status)) {
+    return { error: "This match isn't in a state where that result can be recorded." }
   }
   if (
     winnerRegistrationId !== match.registration_id_1 &&
@@ -45,6 +61,7 @@ export async function applyMatchResult(
     .from("matches")
     .update({
       status: "completed",
+      resolution,
       winner_registration_id: winnerRegistrationId,
       court_id: null,
       assigned_at: null,

@@ -2,13 +2,13 @@
 
 import { useTransition } from "react"
 import { toast } from "sonner"
+import Link from "next/link"
 import { Trash2 } from "lucide-react"
 
 import { deleteCourt, unassignMatch, updateCourtStatus } from "@/features/courts/actions"
 import type { CourtRow } from "@/features/courts/queries"
 import { COURT_STATUSES, COURT_STATUS_LABELS } from "@/features/courts/schema"
 import type { MatchRow } from "@/features/fixtures/queries"
-import { WalkoverButton } from "@/features/courts/components/walkover-button"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -112,23 +112,16 @@ export function CourtCard({
               {currentMatch.registration_id_2 ? nameById[currentMatch.registration_id_2] : "TBD"}
             </p>
             <div className="flex gap-2">
-              {currentMatch.registration_id_1 && currentMatch.registration_id_2 ? (
-                <WalkoverButton
-                  matchId={currentMatch.id}
-                  tournamentSlug={tournamentSlug}
-                  player1={{
-                    id: currentMatch.registration_id_1,
-                    name: nameById[currentMatch.registration_id_1] ?? "Unknown",
-                  }}
-                  player2={{
-                    id: currentMatch.registration_id_2,
-                    name: nameById[currentMatch.registration_id_2] ?? "Unknown",
-                  }}
-                />
-              ) : null}
-              <Button variant="ghost" size="sm" onClick={handleUnassign} disabled={isPending}>
-                Unassign
+              <Button asChild size="sm">
+                <Link href={`/dashboard/tournaments/${tournamentSlug}/matches/${currentMatch.id}/score`}>
+                  {currentMatch.status === "scheduled" ? "Start" : "Score"}
+                </Link>
               </Button>
+              {currentMatch.status === "scheduled" ? (
+                <Button variant="ghost" size="sm" onClick={handleUnassign} disabled={isPending}>
+                  Unassign
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : (

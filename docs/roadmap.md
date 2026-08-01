@@ -15,8 +15,10 @@ tests → review → docs → integrate) before the next begins.
 - [x] **M4 — Court Scheduler**: court management, manual + automatic
       match assignment, walkovers. (Retirements, player substitution,
       rebalancing deferred — see `docs/milestones/m4-court-scheduler.md`.)
-- [ ] **M5 — Realtime Scoring**: per-court state machine, touch-optimized
-      scoring UI, offline queue.
+- [x] **M5 — Realtime Scoring**: per-match state machine (warmup/live/
+      paused/completed), touch-optimized point scoring with undo,
+      pause/resume, retirement, live Supabase Realtime sync. (Offline
+      queue deferred to M13 — see `docs/milestones/m5-realtime-scoring.md`.)
 - [ ] **M6 — Rally Event Capture**: shot/error taxonomy capture feeding
       analytics.
 - [ ] **M7 — Broadcast Mode**: dedicated realtime display surface.

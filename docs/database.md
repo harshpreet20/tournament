@@ -333,9 +333,134 @@ invented rule now.
 Migration: `0008_courts.sql` (also alters `matches` to add
 `court_id`/`assigned_at` and widen its `UPDATE` policy).
 
+## 4d. Live scoring: `match_games`, `match_points` (Milestone 5)
+
+This milestone answers §4c's open question: the court's on-court state
+machine (`scheduled` → `warmup` → `live` → `paused` → `completed`) lives
+on `matches.status` — extending the `match_status` enum from Milestone 3
+rather than adding a parallel column, since a match is never in two of
+these states at once and the existing `pending`/`scheduled`/`completed`
+values already describe points on the same timeline.
+
+```sql
+alter type match_status add value 'warmup' before 'completed';
+alter type match_status add value 'live' before 'completed';
+alter type match_status add value 'paused' before 'completed';
+
+create type match_resolution as enum ('bye', 'walkover', 'retirement', 'played');
+```
+
+`matches` gains a `resolution` column (`match_resolution`, nullable —
+only set once `status = 'completed'`) recording *how* a match ended.
+This is intentionally separate from the existing `is_bye` boolean rather
+than replacing it: `is_bye` is structural (set once, at fixture
+generation, by the pure engine — see M3) and never changes; `resolution`
+is set once, at completion time, by whichever action ends the match. A
+bye's `resolution` is `'bye'` for consistency, but nothing reads
+`resolution` to detect byes — `is_bye` remains the source of truth for
+that, unchanged since Milestone 3.
+
+### `match_games`
+
+One row per game within a match (badminton: best of 3 games to 21,
+win-by-2, capped at 30 — see `features/scoring/rules.ts` for the exact
+rules as executable, tested logic).
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `match_id` | uuid FK → `matches` | `CASCADE` |
+| `game_number` | integer | 1–3 |
+| `side1_score` / `side2_score` | integer | ≥ 0, current score |
+| `winner_side` | smallint, nullable | `1` or `2` once the game is decided |
+| `status` | `game_status` (`in_progress`/`completed`) | |
+| `completed_at` | timestamptz, nullable | |
+| `created_at` / `updated_at` | timestamptz | |
+
+Constraint: `UNIQUE (match_id, game_number)`.
+
+### `match_points`
+
+Append-only point-by-point log — the undo stack, and the foundation the
+rally event capture milestone (M6) extends with an optional shot/error
+tag per point rather than retrofitting one later.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `match_id` | uuid FK → `matches` | `CASCADE` |
+| `game_number` | integer | which game this point belongs to |
+| `scoring_side` | smallint | `1` or `2` — who won the rally |
+| `side1_score_after` / `side2_score_after` | integer | score snapshot immediately after this point |
+| `created_at` | timestamptz | |
+
+No `UPDATE` policy — points are only ever inserted (scoring) or deleted
+(undo), never edited in place.
+
+### Why two `SECURITY INVOKER` Postgres functions instead of app-layer read-modify-write
+
+`record_point(match_id, side)` and `undo_last_point(match_id)` do the
+score increment/decrement, game-completion detection, and next-game
+creation atomically inside Postgres (`SELECT ... FOR UPDATE` row locks),
+rather than as separate `select` + `update` calls from the server
+action. Two referees will never score the same match, but the same
+referee's device can double-fire a tap under a flaky connection —
+without row-level locking, two concurrent "point for side 1" requests
+against the same aggregate score are a real race (`21` could become
+`22` from a retry, or a game-completion check could read a stale
+score). Both functions are `SECURITY INVOKER` (they run with the
+*caller's* permissions, not elevated ones) — they're a concurrency-
+correctness tool, not an RLS bypass; the caller still needs the same
+`matches`/`match_games`/`match_points` write access the RLS policies
+below require.
+
+Both functions only touch scoring math and the current game/point rows.
+When a point completes the *match* (second game won), the function
+returns that fact (plus the winner) to the caller — it does **not**
+itself set `matches.status = 'completed'` or touch `next_match_id`. The
+calling Server Action then calls the same `applyMatchResult()` used by
+walkover (M4) and retirement (this milestone) to do that, so there is
+still exactly one place in the codebase that performs bracket
+progression, regardless of *how* a match ended.
+
+`undo_last_point()` only undoes within the current in-progress game —
+there is no cross-game undo (reopening a completed game). This is a
+deliberate scope line, not an oversight: the moment a point completes a
+game, `record_point()`'s same transaction may already have both marked
+that game `completed` *and* opened the next one (or completed the whole
+match), so "undo" after that point is ambiguous in a way a single
+function call shouldn't try to resolve. A referee who completes a game
+by mistake needs an organizer-level correction tool, which is future
+work if it turns out to matter in practice.
+
+### RLS
+
+- `match_games` `SELECT`: tournament staff (organizer/referee/court_manager)
+  + admin — matches the existing `matches` read policy.
+- `match_games` `INSERT`/`UPDATE`: organizer, referee, or admin —
+  **not** `court_manager`. This is the split flagged as an open question
+  in §4c, now answered: scoring authority belongs to the referee (and
+  the organizer, who can always act in any tournament-staff capacity),
+  matching `docs/architecture.md`'s role table (*"Referee: Scoring
+  authority on assigned courts/matches"*). A court manager can still
+  assign matches to courts and pause/resume the *court* (`courts`
+  table, unchanged from M4), but cannot record points or a retirement.
+- `match_points` `SELECT`: same as `match_games`. `INSERT`/`DELETE`:
+  same as `match_games` — always written through `record_point()` /
+  `undo_last_point()`, never directly, but the RLS check still applies
+  to the invoking user because the functions are `SECURITY INVOKER`.
+- `matches` `UPDATE` is widened one more time (organizer, referee,
+  court_manager, or admin) so a referee can transition
+  `scheduled → warmup → live ⇄ paused → completed` and record a
+  retirement — the same policy shape as M4, just with `referee` added.
+  `INSERT`/`DELETE` on `matches` (fixture generation) remain
+  organizer/admin only, unchanged.
+
+Migration: `0009_match_scoring.sql`.
+
 ## 5. Deferred to later milestones (documented here so schema decisions are traceable)
 
-- `sets` — realtime scoring milestone.
-- `rally_events` — rally event capture milestone.
+- `rally_events` — rally event capture milestone (extends `match_points`
+  with an optional shot/error tag, per point).
 - `ratings`, `rating_history` — rating engine milestone.
 - `notifications`, `sync_queue` — notifications + offline milestones.
